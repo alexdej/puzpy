@@ -177,7 +177,8 @@ def load_text(text: str) -> Puzzle:
 def encoding_for_version(version: tuple[int, ...]) -> str:
     """Text encoding used by .puz files of the given version:
     ISO-8859-1 before version 2.0, UTF-8 from 2.0 on."""
-    return ENCODING if version[0] < 2 else ENCODING_UTF8
+    # An empty tuple is a version that did not parse; those files are pre-2.0.
+    return ENCODING if not version or version[0] < 2 else ENCODING_UTF8
 
 
 class PuzzleFormatError(Exception):
@@ -381,7 +382,16 @@ class Puzzle:
         return self.encode(s) + b'\0'
 
     def version_tuple(self) -> tuple[int, ...]:
-        return tuple(map(int, self.version.split(b'.')))
+        """The version as numbers; empty when the header version is junk.
+
+        Some commercial generators leave bytes in the version field that do
+        not parse. The puzzle data is still readable, and a missing version
+        means pre-2.0, so those bytes are not a format error on their own.
+        """
+        try:
+            return tuple(map(int, self.version.split(b'.')))
+        except ValueError:
+            return ()
 
     def set_version(self, version: str | bytes) -> None:
         self.version = version.encode('utf-8') if isinstance(version, str) else bytes(version)

@@ -1173,3 +1173,15 @@ def test_viewer_batch(tmp_path: pathlib.Path) -> None:
     assert 'washpost.html' in content
     assert 'text_format_v1.html' in content
     assert 'ONE_bad.html' not in content
+
+
+def test_unparseable_version_reads_as_pre_2_0():
+    puzzle = puz.Puzzle()
+    puzzle.set_version(b'\x02\x02\x02\x00')
+    assert puzzle.version_tuple() == ()
+    assert puzzle.encoding == 'ISO-8859-1'
+
+
+def test_version_still_parses():
+    assert puz.Puzzle('1.3').version_tuple() == (1, 3)
+    assert puz.Puzzle('2.0').encoding == 'UTF-8'
